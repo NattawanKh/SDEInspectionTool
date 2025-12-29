@@ -1,4 +1,4 @@
-from JLink.ui_funciton import *
+from JLink.ui_function import *
 import serial.tools.list_ports
 import JLink.serialReader as srr
 import JLink.insign_db as insign_db 
@@ -58,7 +58,7 @@ def button_interface(ui):
     connect_buttons([ui.clearListButton], lambda: clear_list_event(ui))
     # Insign Page ========================================================================
     connect_buttons([ui.income_submit], lambda: insign_db.incoming_device(ui))
-    connect_buttons([ui.income_submit], lambda: insign_db.lot_id_box(ui))
+    # connect_buttons([ui.income_submit], lambda: insign_db.lot_id_box(ui))
     connect_pages([ui.income_submit], 0) 
 
     connect_pages([ui.big_export_btn], 3)
@@ -148,4 +148,3 @@ def on_checkbox_state_changed(ui) :
         insign_db.incoming_list(ui,0)
         insign_db.lot4export(ui)
         ui.lot_finder.clear()
-

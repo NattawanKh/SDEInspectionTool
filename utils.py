@@ -1,5 +1,29 @@
 from datetime import datetime,timedelta
 from dateutil.relativedelta import relativedelta
+import logging
+import os
+
+
+# Lightweight, centralized logging setup
+def get_logger(name: str | None = None) -> logging.Logger:
+    """Return a configured logger.
+
+    Logging level can be controlled via environment variable SDE_LOG_LEVEL
+    (DEBUG, INFO, WARNING, ERROR). Defaults to WARNING to keep logs quiet.
+    """
+    level_name = os.getenv("SDE_LOG_LEVEL", "WARNING").upper()
+    level = getattr(logging, level_name, logging.WARNING)
+    root = logging.getLogger()
+    if not root.handlers:
+        # Configure only once
+        logging.basicConfig(
+            level=level,
+            format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+            datefmt="%H:%M:%S",
+        )
+    # Even if root was configured earlier, honor env level for new runs
+    root.setLevel(level)
+    return logging.getLogger(name or "SDE")
 
 
 def get_date_time():

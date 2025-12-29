@@ -1,9 +1,9 @@
 from PyQt5 import QtWidgets
 from ui import Ui_MainWindow
 import sys
-import JLink.ui_maneger as page
+import JLink.ui_manager as page
 import JLink.limitter as sensor_range
-import JLink.insign_db as insign_db 
+# import JLink.insign_db as insign_db 
 
 
 def ConnectUiWithEvent(ui):
@@ -15,7 +15,7 @@ class MyMainWindow(QtWidgets.QMainWindow):
         self.ui = ui  # Store the ui reference
 
 if __name__ == "__main__":
-    insign_db.finish_lot()
+    # insign_db.finish_lot()
     app = QtWidgets.QApplication(sys.argv)
     ui = Ui_MainWindow()
     MainWindow = MyMainWindow(ui)

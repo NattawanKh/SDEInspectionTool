@@ -47,3 +47,34 @@ coverage.xml
 
 # Sphinx documentation
 docs/_build/
+
+# Output directories
+Output/
+EXPORT_RAW_DATA/
+dist/
+.output/
+.dist
+
+# macOS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# VSCode
+.vscode/
+*.code-workspace
+
+# Virtual environments
+.venv/
+env/
+venv/
+
+# PyQt UI files (if auto-generated)
+# *.ui
+
+# Qt resource files (if auto-generated)
+# *.qrc

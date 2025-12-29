@@ -4,27 +4,68 @@ import JLink.jlink as jlink
 import JLink.log as log
 from PyQt5.QtGui import QStandardItemModel, QStandardItem, QBrush, QColor,QFont
 from utils import *
+from utils import get_logger
 import JLink.serialReader as srr
 import JLink.db_controller as db_controller
-import JLink.ui_maneger  as UIM
+import JLink.ui_manager  as UIM
 import JLink.db_controller as db_controller
 import JLink.limitter as pop_up
+from PyQt5.QtCore import QObject, pyqtSignal, Qt
 
 mac_id_list = []
 mcu_data_list = []
 header = ['Device ID', 'Note','Data']
 
+logger = get_logger(__name__)
+
+
+# Ensure UI updates happen on the main Qt thread
+class UIThreadHelper(QObject):
+    set_status_signal = pyqtSignal(object, str)
+    run_error_signal = pyqtSignal(object, str)
+    add_good_signal = pyqtSignal(object)
+
+    def __init__(self):
+        super().__init__()
+        # Connect with queued connections into the GUI thread
+        self.set_status_signal.connect(self._set_status)
+        self.run_error_signal.connect(self._run_error)
+        self.add_good_signal.connect(self._add_good)
+
+    def _set_status(self, ui, text):
+        try:
+            ui.flashStatusLabel.setText(text)
+        except Exception:
+            pass
+
+    def _run_error(self, ui, issue):
+        try:
+            db_controller.error_inbetween(ui, issue)
+        except Exception:
+            pass
+
+    def _add_good(self, ui):
+        try:
+            UIM.addGood_action(ui)
+        except Exception:
+            pass
+
+
+_ui_thread_helper = UIThreadHelper()
+
 
 def power_on_event(ui):
     ui.powerOnButton.setChecked(False) 
-    ui.powerOffButton.setChecked(True) 
+    ui.powerOffButton.setChecked(True)
     jlink.power_on()
+    logger.info("Power On")
 
 
 def power_off_event(ui):
     ui.powerOnButton.setChecked(True) 
     ui.powerOffButton.setChecked(False)
     jlink.power_off()
+    logger.info("Power Off")
 
 def flash_config(ui) :
     flash_event(ui)
@@ -45,8 +86,7 @@ def erase_event(ui):
 def flash_event(ui):
     thr = threading.Thread(target=flashing_thread_callback, args=[ui])
     thr.start()
-    ui.flashStatusLabel.setText(
-        "Programming Status : <span style=\"color:orange\">In Progress</span></p>")
+    _ui_thread_helper.set_status_signal.emit(ui, "Programming Status : <span style=\"color:orange\">In Progress</span></p>")
 
 
 def flashing_thread_callback(ui):
@@ -55,15 +95,13 @@ def flashing_thread_callback(ui):
     result = jlink.flash_program(os.path.join(
         "JLink/program_files/TestFW", my_firmware_))
     if result:
-        ui.flashStatusLabel.setText(
-            "Programming Status : <span style=\"color:green\">Success</span></p>")
+        _ui_thread_helper.set_status_signal.emit(ui, "Programming Status : <span style=\"color:green\">Success</span></p>")
         jlink.reset()
-        UIM.addGood_action(ui)
+        _ui_thread_helper.add_good_signal.emit(ui)
     else:
-        ui.flashStatusLabel.setText(
-            "Programming Status : <span style=\"color:red\">Fail</span></p>")
+        _ui_thread_helper.set_status_signal.emit(ui, "Programming Status : <span style=\"color:red\">Fail</span></p>")
         issue = 'Primary Flash Failed'
-        db_controller.error_inbetween(ui,issue)
+        _ui_thread_helper.run_error_signal.emit(ui, issue)
 
 # def ap_flash_event(ui):
 #     thr = threading.Thread(target=ap_flashing_thread_callback, args=[ui])
@@ -87,27 +125,24 @@ def flashing_thread_callback(ui):
 def afterLife_event(ui):
     thr = threading.Thread(target=afterLife_event_thread_callback, args=[ui])
     thr.start()
-    ui.flashStatusLabel.setText(
-        "Status : <span style=\"color:orange\">Production In Progress</span></p>")
+    _ui_thread_helper.set_status_signal.emit(ui, "Status : <span style=\"color:orange\">Production In Progress</span></p>")
 
 
 def afterLife_event_thread_callback(ui):
-    print(ui.programFileComboBox.currentIndex()) ### Marking ###
+    logger.debug(ui.programFileComboBox.currentIndex()) ### Marking ###
     my_firmware_ = production_fw_path(ui)
     jlink.power_on()
     result = jlink.flash_program(os.path.join(
         "JLink/program_files/ProductionFW", my_firmware_))
     if result:
-        ui.flashStatusLabel.setText(
-            "Status : <span style=\"color:green\">Process Finish</span></p>")
+        _ui_thread_helper.set_status_signal.emit(ui, "Status : <span style=\"color:green\">Process Finish</span></p>")
         #jlink.protection()
         message = "Process Finish"
         pop_up.alert_helper.show_alert_signal.emit(message)
     else:
-        ui.flashStatusLabel.setText(
-            "Status : <span style=\"color:red\">Process Fail</span></p>")
+        _ui_thread_helper.set_status_signal.emit(ui, "Status : <span style=\"color:red\">Process Fail</span></p>")
         issue = "Secoundary Flash Failed"
-        db_controller.error_inbetween(ui,issue)
+        _ui_thread_helper.run_error_signal.emit(ui, issue)
 
 # Old Ways
 def inspection_fw_path(ui):
@@ -142,11 +177,11 @@ def program_combobox_click_event(ui):
         ui.programFileComboBox.addItem(devices)
         ui.programFileComboBox.setCurrentText(currentText)
         data = production_fw_path(ui)
-    print(data)
+    logger.debug(data)
 
 def add_good_device_event(ui):
     global mac_id_list
-    jlink.power_on()
+    # jlink.power_on()
     mac_id = jlink.mac_id_check()
     if not mac_id:
         ui.flashStatusLabel.setText(
@@ -164,15 +199,16 @@ def add_good_device_event(ui):
         db_controller.error_inbetween(ui,issue)
         return
     else:
-            srr.testing_event(ui)
+            # Pass the MAC ID we just read to avoid duplicate reads
+            srr.testing_event(ui, mac_id)
             message = "Inspection In Progress, PRESS S1"
             pop_up.alert_helper.show_alert_signal.emit(message)
             #mac_id_list.append([mac_id, 'GOOD',''])
             mac_id_list.append([mac_id, 'GOOD']) ##### Old
             if len(mac_id_list) == 3:
-                print("++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++")
-                print(mac_id_list)
-                print("++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++")
+                logger.debug("++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++")
+                logger.debug(mac_id_list)
+                logger.debug("++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++")
                 log.write_csv(['macID', 'note'], mac_id_list, "JLink/database/devices.csv")
                 # for device in mac_id_list:
                 #     log.update_print_label_by_mac_id(device[0])
@@ -202,16 +238,16 @@ def add_bad_device_event(ui):  #### UPDATE
         db_controller.reject_device(ui,device_id,device_type_real[device_type],timestamp)
         note = ui.error_point_Box.currentText()
         mac_id_list.append([device_id, 'NG',note])
-        print("++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++")
-        print(mac_id_list)
-        print("++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++")
+        logger.debug("++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++")
+        logger.debug(mac_id_list)
+        logger.debug("++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++")
         if len(mac_id_list) == 3:
             mcu_data_list = []
         mcu_data_list.append([device_id, 'NG',note])
         if len(mac_id_list) == 3:
             log.write_csv(['macID', 'note'], mac_id_list, "JLink/database/devices.csv")
             for device in mac_id_list:
-                print(device)
+                logger.debug(device)
                 #log.update_print_label_by_mac_id(device[0])
             mac_id_list = []
             mcu_data_list = []
@@ -233,9 +269,7 @@ def print_now_event(ui):
     global mac_id_list
     global mcu_data_list
     log.write_csv(['macID', 'note'], mac_id_list, "JLink/database/devices.csv")
-    print("taeeeeeeeeeeeeeeeeeeeEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEeeeeeeeeeee")
-    print(mac_id_list)
-    print("taeeeeeeeeeeeeeeeeeeeEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEeeeeeeeeeee")
+    logger.debug(mac_id_list)
     for device in mac_id_list:
         log.update_print_label_by_mac_id(device[0])  # device 0 equal macId
     mac_id_list = []
@@ -247,7 +281,7 @@ def print_now_event(ui):
 
 def onboard_data_ui(ui,type,data1,data2,note) :
     global mcu_data_list
-    jlink.power_on()
+    # jlink.power_on()
     mac_id = jlink.mac_id_check()
     pm_all = []
     scd_all = []
@@ -280,13 +314,13 @@ def onboard_data_ui(ui,type,data1,data2,note) :
         for current in data2 :
              current_all.append(current)
         current_all = current_all[1:]
-        print(current_all)
+        logger.debug(current_all)
         header = [' Device ID ', 'Note',level_all[0],level_all[1], level_all[2], level_all[3]]
         mcu_data_list.append([mac_id,note,current_all[0],current_all[1],current_all[2],current_all[3]])
         pass
     # if len(mcu_data_list) == 3:
     #     mcu_data_list = []
-    print(mcu_data_list)
+    logger.debug(mcu_data_list)
     populate_table_view(ui.devicesTableView, header, mcu_data_list)
 
 # def populate_table_view(tableView, columnHeaders, data):
@@ -338,7 +372,7 @@ def populate_table_view(tableView, columnHeaders, data):
             
             item_list.append(item_obj)
         model.appendRow(item_list)
-        print(item_list)
+        logger.debug(item_list)
         for item in item_list :
             tableView.resizeColumnsToContents()
     # Resize columns to fit contents

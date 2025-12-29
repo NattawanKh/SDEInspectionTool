@@ -3,6 +3,7 @@ from PIL import Image, ImageDraw, ImageFont
 import os
 from sqlite_dbcon import db_connect
 import JLink.log 
+from utils import get_logger
 # create.path(mac_id,lot_id,count)
 # --> not NG devices to generate
 # --> generate good device only
@@ -17,11 +18,17 @@ def qr_create_path(mac_id,lot_id) :
     counter_table = "db_sde.devices_income_lot"
     counter_condition = "lot_no = '"+lot_id+"'"
     counter_feild =  "good_product"
-    counter.connect_select(counter_table,counter_condition,counter_feild)
-    for counts in counter :
-        pass
-    number = int(counts[0])
+    results = counter.connect_select(counter_table,counter_condition,counter_feild)
+    # Expecting a single row with one column (good_product). Fallback to 0 if missing.
+    number = 0
+    if results and len(results[0]) > 0 and results[0][0] is not None:
+        try:
+            number = int(results[0][0])
+        except Exception:
+            number = 0
     gen_qr(qr_path,mac_id,number)
+
+logger = get_logger(__name__)
 
 def gen_qr(qr_path, mac_id, number):
     # Generate and resize the QR code
@@ -29,7 +36,7 @@ def gen_qr(qr_path, mac_id, number):
     qr_data1 = qr_data[0:6]
     qr_data2 = qr_data[6:] + "  "
     number = str(number)
-    print(mac_id)
+    logger.debug(mac_id)
     img = qrcode.make(qr_data)
     qr_size = (250, 250)  # Resize dimensions (width, height)
     img = img.resize(qr_size, Image.LANCZOS)
@@ -83,7 +90,7 @@ def gen_qr(qr_path, mac_id, number):
     # Save the final image
     img_name = f"{number}_{qr_data}"
     final_img.save(os.path.join(qr_path, f"{img_name}.png"))
-    print(f"QR saved as {os.path.join(qr_path, f'{img_name}.png')}")
+    logger.info(f"QR saved as {os.path.join(qr_path, f'{img_name}.png')}")
 
 # CSV Generator ---------------------------------------------------------------------------------------------------------------------------
 def csv_create_dir(ui) :
@@ -100,15 +107,18 @@ def select_data_csv(ui) :
     type_table = "db_sde.devices_income"
     type_condition = "lot_box_id = '"+lot_no+"' "
     type_feild =  "devices_type"
-    type_data.connect_select(type_table,type_condition,type_feild)
-    for type_d in type_data :
-        pass
-    print(type_d[0])
-    print("+++++++++++++++++++++++++++++++++++++++++++++++++++++++")
+    type_rows = type_data.connect_select(type_table,type_condition,type_feild)
+    # Determine device type from first row (if any)
+    if type_rows and len(type_rows[0]) > 0 and type_rows[0][0]:
+        device_type = str(type_rows[0][0])
+    else:
+        device_type = "UnknownType"
+    logger.debug(device_type)
+    logger.debug("+++++++++++++++++++++++++++++++++++++++++++++++++++++++")
     #-------------------------------------------------------------
-    csv_path = ("EXPORT_RAW_DATA/"+type_d[0]+"")
+    csv_path = ("EXPORT_RAW_DATA/"+device_type+"")
     os.makedirs(csv_path, exist_ok=True)
-    csv_file_path = ("EXPORT_RAW_DATA/"+type_d[0]+"/"+lot_no+".csv")
+    csv_file_path = ("EXPORT_RAW_DATA/"+device_type+"/"+lot_no+".csv")
     # Select Data to Insert in CSV Files -------------------------
     actuator_data_feilds = ("SELECT create_at,device_id,devices_type,inspec_note, "
                         "in_range.max_pm_2_5,in_range.min_pm_2_5, "
@@ -131,17 +141,22 @@ def select_data_csv(ui) :
                         "WHERE lot_box_id like '%"+lot_no+"%' ; ")
     # Create Data Set----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
     raw_data = db_connect()
-    if type_d[0].startswith("Actuator") :
+    if device_type.startswith("Actuator") :
         header = ["Time-Stamp","DeviceID", "DeviceType","Status","MAX_High_Current","MIN_High_Current", "MAX_Mid_Current","MIN_Mid_Current", "MAX_Low_Current","MIN_Low_Current", "MAX_Off_Current","MIN_Off_Current", "SW1","Current-1", "SW2","Current-2", "SW3","Current-3", "SW4","Current-4","Lot_ID","Issue-Name","Print_Status","Firmware_Version"]
         data_feild = actuator_data_feilds
-        raw_data.connect_select_join(data_feild)
-    elif type_d[0].startswith("Sensor") :
+        rows = raw_data.connect_select_join(data_feild)
+    elif device_type.startswith("Sensor") :
         header = ["Time-Stamp","DeviceID", "DeviceType","Status", "MAX_pm2_5","MIN_pm2_5", "MAX_scd_co2","MIN_scd_co2", "MAX_scd_temp","MIN_scd_temp", "MAX_scd_hum","MIN_hum","pm_2_5","scd_co2","scd_temp","scd_hum","Lot_ID","Issue-Name","Print_Status","Firmware_Version"]
         data_feild = sensor_data_feilds
-        raw_data.connect_select_join(data_feild)
-        print("Sensor")
+        rows = raw_data.connect_select_join(data_feild)
+        logger.debug("Sensor")
+    else:
+        # Unknown device type; still attempt to export using sensor fields as a generic fallback
+        header = ["Time-Stamp","DeviceID", "DeviceType","Status", "MAX_pm2_5","MIN_pm2_5", "MAX_scd_co2","MIN_scd_co2", "MAX_scd_temp","MIN_scd_temp", "MAX_scd_hum","MIN_hum","pm_2_5","scd_co2","scd_temp","scd_hum","Lot_ID","Issue-Name","Print_Status","Firmware_Version"]
+        data_feild = sensor_data_feilds
+        rows = raw_data.connect_select_join(data_feild)
     raws_data_list = []
-    for raws in raw_data :
+    for raws in (rows or []):
         raws_data_list.append(raws)
     JLink.log.write_csv(header,raws_data_list,csv_file_path)
     #Show Status -------------------------------------------

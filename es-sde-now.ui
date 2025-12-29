@@ -109,7 +109,7 @@ QComboBox::drop-down{
 QComboBox::down-arrow {
 	image:url(:/newPrefix/assets/arrow-down-sign-to-navigate.png);
 	width:15px;	
-	heigth:15px;
+    height:15px;
 	margin-right:15px;
 }
 QComboBox:on{
@@ -210,7 +210,7 @@ QComboBox::drop-down{
 QComboBox::down-arrow {
 	/*image:url(:/newPrefix/assets/arrow-down-sign-to-navigate.png);*/
 	width:15px;	
-	heigth:15px;
+	height:15px;
 	margin-right:15px;
 }
 QComboBox:on{
@@ -489,7 +489,7 @@ QComboBox::drop-down{
 QComboBox::down-arrow {
 	/*image:url(:/newPrefix/assets/arrow-down-sign-to-navigate.png);*/
 	width:15px;	
-	heigth:15px;
+	height:15px;
 	margin-right:15px;
 }
 QComboBox:on{
@@ -1036,7 +1036,7 @@ QComboBox::drop-down{
 QComboBox::down-arrow {
 	image:url(:/newPrefix/assets/arrow-down-sign-to-navigate.png);
 	width:15px;	
-	heigth:15px;
+	height:15px;
 	margin-right:15px;
 }
 QComboBox:on{
@@ -1099,7 +1099,7 @@ padding-right:10px;
 #time_frame::down-arrow {
 	image:url(:/newPrefix/assets/arrow-down-sign-to-navigate.png);
 	width:15px;	
-	heigth:15px;
+	height:15px;
 	margin-right:15px;
 }
 #time_frame:on{
@@ -1218,7 +1218,6 @@ margin-right:0px</string>
 
 QPushButton:hover {
     background-color: #065465; /* Darker Green */
-box-shadow: 10px 10px 5px rgba(182, 191, 193, 0.5);
     border:1px solid #808080;
 }
 
@@ -1304,7 +1303,7 @@ padding-right:20px;
 #device_type::down-arrow {
 	image:url(:/newPrefix/assets/arrow-down-sign-to-navigate.png);
 	width:15px;	
-	heigth:15px;
+	height:15px;
 	margin-right:15px;
 }
 #device_type:on{
@@ -1369,7 +1368,7 @@ QComboBox::drop-down{
 QComboBox::down-arrow {
 	image:url(:/newPrefix/assets/arrow-down-sign-to-navigate.png);
 	width:15px;	
-	heigth:15px;
+	height:15px;
 	margin-right:15px;
 }
 QComboBox:on{
@@ -1775,7 +1774,7 @@ QComboBox::drop-down{
 QComboBox::down-arrow {
 	image:url(:/newPrefix/assets/arrow-down-sign-to-navigate.png);
 	width:15px;	
-	heigth:15px;
+	height:15px;
 	margin-right:15px;
 }
 QComboBox:on{
@@ -1876,7 +1875,7 @@ QComboBox::drop-down{
 QComboBox::down-arrow {
 	/*image:url(:/newPrefix/assets/arrow-down-sign-to-navigate.png);*/
 	width:15px;	
-	heigth:15px;
+	height:15px;
 	margin-right:15px;
 }
 QComboBox:on{
@@ -2155,7 +2154,7 @@ QComboBox::drop-down{
 QComboBox::down-arrow {
 	/*image:url(:/newPrefix/assets/arrow-down-sign-to-navigate.png);*/
 	width:15px;	
-	heigth:15px;
+	height:15px;
 	margin-right:15px;
 }
 QComboBox:on{
@@ -2690,7 +2689,7 @@ QComboBox::drop-down{
 QComboBox::down-arrow {
 	image:url(:/newPrefix/assets/arrow-down-sign-to-navigate.png);
 	width:15px;	
-	heigth:15px;
+	height:15px;
 	margin-right:15px;
 }
 QComboBox:on{
@@ -2753,7 +2752,7 @@ padding-right:10px;
 #time_frame::down-arrow {
 	image:url(:/newPrefix/assets/arrow-down-sign-to-navigate.png);
 	width:15px;	
-	heigth:15px;
+	height:15px;
 	margin-right:15px;
 }
 #time_frame:on{
@@ -2872,7 +2871,6 @@ margin-right:0px</string>
 
 QPushButton:hover {
     background-color: #065465; /* Darker Green */
-box-shadow: 10px 10px 5px rgba(182, 191, 193, 0.5);
     border:1px solid #808080;
 }
 
@@ -2958,7 +2956,7 @@ padding-right:20px;
 #device_type::down-arrow {
 	image:url(:/newPrefix/assets/arrow-down-sign-to-navigate.png);
 	width:15px;	
-	heigth:15px;
+	height:15px;
 	margin-right:15px;
 }
 #device_type:on{
@@ -3023,7 +3021,7 @@ QComboBox::drop-down{
 QComboBox::down-arrow {
 	image:url(:/newPrefix/assets/arrow-down-sign-to-navigate.png);
 	width:15px;	
-	heigth:15px;
+	height:15px;
 	margin-right:15px;
 }
 QComboBox:on{
@@ -3183,7 +3181,7 @@ QComboBox::drop-down{
 QComboBox::down-arrow {
 	image:url(:/newPrefix/assets/arrow-down-sign-to-navigate.png);
 	width:15px;	
-	heigth:15px;
+	height:15px;
 	margin-right:15px;
 }
 QComboBox:on{
@@ -3360,7 +3358,6 @@ QLineEdit:focus{
 
 QPushButton:hover {
     background-color: #065465; /* Darker Green */
-box-shadow: 10px 10px 5px rgba(182, 191, 193, 0.5);
     border:1px solid #808080;
 }
 

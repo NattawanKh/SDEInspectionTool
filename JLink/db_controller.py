@@ -1,31 +1,34 @@
 
 from sqlite_dbcon import db_connect
 from utils import *
+from utils import get_logger
 dt_string = get_date_time()
 import JLink.insign_db as insign_db
-import JLink.ui_funciton as uif
+import JLink.ui_function as uif
 import media_generator as qr_gen
 import JLink.limitter as comperator
 import JLink.limitter as pop_up
 
+logger = get_logger(__name__)
+
 def device_update(ui,mac_id,controller_type,first_stack,second_stack,note): 
     # Check Duplicate Device ID ===================================
-    print(controller_type)
+    logger.debug(controller_type)
     f_select = "device_id"
     t_select = "db_sde.devices_income"
     box_lot_id = ui.boxlot_Box.currentText()
     c_select = None
     port_array = []
     db_con = db_connect()
-    db_con.connect_select(t_select,c_select,f_select)
+    results = db_con.connect_select(t_select, c_select, f_select)
     #==============================================================
     fw_version = uif.production_fw_path(ui)
     #==============================================================
     this_mac_con = db_connect()
     condition = "device_id = '"+mac_id+"' AND lot_box_id = '"+box_lot_id+"' AND inspec_note = 'GOOD' "
-    this_mac_con.connect_select(t_select,condition,f_select)
+    this_mac_results = this_mac_con.connect_select(t_select, condition, f_select)
     this_mac_array = []
-    for this_mac in this_mac_con :
+    for this_mac in this_mac_results:
         this_mac_array.append(this_mac[0])
     if note.startswith('GOOD') :
         qty_status = 'good_product'
@@ -34,7 +37,7 @@ def device_update(ui,mac_id,controller_type,first_stack,second_stack,note):
         qty_status = 'ng_product'
         insign_db.addDevice_action(ui,qty_status,controller_type)
     state_id = str(ui.programFileComboBox.currentIndex())
-    print(state_id)
+    logger.debug(state_id)
     #=============================================================
     if controller_type.startswith('Sensor Controller') :
             data = [
@@ -53,15 +56,29 @@ def device_update(ui,mac_id,controller_type,first_stack,second_stack,note):
                     ]
             fill_db = [note,"","0"]
             sensor_db_value = "('"+mac_id+"','"+fill_db[0]+"','"+controller_type+"','"+str(first_stack[0])+"','"+str(first_stack[1])+"','"+str(first_stack[2])+"','"+str(second_stack[0])+"','"+str(second_stack[1])+"','"+str(second_stack[2])+"','"+fill_db[1]+"','"+fill_db[1]+"','"+fill_db[1]+"','"+fill_db[1]+"','"+fill_db[1]+"','"+fill_db[1]+"','"+fill_db[1]+"','"+fill_db[1]+"','"+box_lot_id+"','"+state_id+"','"+fill_db[1]+"','"+fill_db[2]+"','"+fw_version+"','"+dt_string+"')"
-            print(sensor_db_value)
+            logger.debug(sensor_db_value)
             device_db_table = "db_sde.devices_income"
-            device_sensor = db_connect()
-            device_sensor.connect_sql_insert(device_db_table,sensor_db_value)
+            # Upsert: UPDATE if device_id exists; otherwise INSERT
+            try:
+                exists_rows = db_connect().connect_select(device_db_table, f"device_id = '{mac_id}'", "device_id")
+            except Exception as e:
+                exists_rows = []
+            if exists_rows:
+                set_parts = []
+                set_parts.append(f"devices_type = '{controller_type}'")
+                for col, val in data:
+                    set_parts.append(f"{col} = '{val}'")
+                set_parts.append("print_stat = '0'")
+                where = f"device_id = '{mac_id}'"
+                db_connect().connect_update(device_db_table, ", ".join(set_parts), where)
+            else:
+                device_sensor = db_connect()
+                device_sensor.connect_insert(device_db_table,sensor_db_value)
             # QR Generator --------------------------------------------------
             if len(this_mac_array) == 0  and note.startswith('GOOD'):
                     qr_gen.qr_create_path(mac_id,box_lot_id)
     #===========================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================
-    if controller_type.startswith('Actuator Controller 3CH') :
+    elif controller_type.startswith('Actuator Controller 3CH') :
             level_all = []
             for level in first_stack :
                 if level.startswith('3') :
@@ -73,8 +90,8 @@ def device_update(ui,mac_id,controller_type,first_stack,second_stack,note):
                 else :
                     level_st = 'OFF'
                 level_all.append(level_st)
-            print(level_all)
-            print("----------------------------------------->")
+            logger.debug(level_all)
+            logger.debug("----------------------------------------->")
             data = [
                     ['sw_1st',level_all[0]],
                     ['current_1st',second_stack[1]],
@@ -93,21 +110,36 @@ def device_update(ui,mac_id,controller_type,first_stack,second_stack,note):
                     ]
             fill_db = ["GOOD","","0"]
             actuator_db_value = "('"+mac_id+"','"+note+"','"+controller_type+"','"+fill_db[1]+"','"+fill_db[1]+"','"+fill_db[1]+"','"+fill_db[1]+"','"+fill_db[1]+"','"+fill_db[1]+"','"+level_all[0]+"','"+second_stack[1]+"','"+level_all[1]+"','"+second_stack[2]+"','"+level_all[2]+"','"+second_stack[3]+"','"+level_all[3]+"','"+second_stack[4]+"','"+box_lot_id+"','"+state_id+"','"+fill_db[1]+"','"+fill_db[2]+"','"+fw_version+"','"+dt_string+"')"
-            print(actuator_db_value)
+            logger.debug(actuator_db_value)
             device_db_table = "db_sde.devices_income"
-            device_actuator = db_connect()
-            device_actuator.connect_sql_insert(device_db_table,actuator_db_value)
+            # Upsert: UPDATE if device_id exists; otherwise INSERT
+            try:
+                exists_rows = db_connect().connect_select(device_db_table, f"device_id = '{mac_id}'", "device_id")
+            except Exception as e:
+                exists_rows = []
+            if exists_rows:
+                set_parts = []
+                set_parts.append(f"devices_type = '{controller_type}'")
+                for col, val in data:
+                    set_parts.append(f"{col} = '{val}'")
+                set_parts.append(f"inspec_note = '{note}'")
+                set_parts.append("print_stat = '0'")
+                where = f"device_id = '{mac_id}'"
+                db_connect().connect_update(device_db_table, ", ".join(set_parts), where)
+            else:
+                device_actuator = db_connect()
+                device_actuator.connect_insert(device_db_table,actuator_db_value)
             # QR Generator --------------------------------------------------
             if len(this_mac_array) == 0  and note.startswith('GOOD'):
                     qr_gen.qr_create_path(mac_id,box_lot_id)
     #===========================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================
     # Store Device ID =====================
-    for port_data in db_con :
+    for port_data in results:
         #==================================
         port_array.append(port_data[0])
     #============================================================
         if mac_id == port_data[0] :
-                print("Duplicated Device")
+                logger.warning("Duplicated Device")
                 for update in data :
                     where = "device_id = '"+mac_id+"'"
                     set_to = ""+update[0]+" = '"+(update[1])+"'"
@@ -125,15 +157,15 @@ def reject_device(ui,device_id,device_type,timestamp) :
     #print(lot_no)
     c_select = None
     db_con = db_connect()
-    db_con.connect_select(t_select,c_select,f_select)
+    results = db_con.connect_select(t_select, c_select, f_select)
     #=============================================================
     this_mac_con = db_connect()
     condition = "device_id = '"+device_id+"'"
-    this_mac_con.connect_select(t_select,condition,f_select)
+    this_mac_results = this_mac_con.connect_select(t_select, condition, f_select)
     this_mac_array = []
-    for this_mac in this_mac_con :
-        print("====================================================")
-        print(this_mac)
+    for this_mac in this_mac_results:
+        logger.debug("====================================================")
+        logger.debug(this_mac)
         this_mac_array.append(this_mac)
     if len(this_mac_array) != 0:
         ui.flashStatusLabel.setText(
@@ -145,7 +177,7 @@ def reject_device(ui,device_id,device_type,timestamp) :
         null = ''
         table = "db_sde.devices_income"
         value = "('"+device_id+"','NG','"+device_type+"','"+null+"','"+null+"','"+null+"','"+null+"','"+null+"','"+null+"','"+null+"','"+null+"','"+null+"','"+null+"','"+null+"','"+null+"','"+null+"','"+null+"','"+str(lot_no)+"','"+str(issue_name)+"','0','"+null+"','"+str(timestamp)+"')"
-        reject_data.connect_sql_insert(table,value)
+        reject_data.connect_insert(table,value)
         #==============================================================
         qty_status = 'ng_product'
         note = 'NG'
@@ -160,20 +192,20 @@ def error_inbetween(ui,issue):
     count_table = "db_sde.devices_income_lot"
     condition = " lot_no = '"+lot_no+"'"
     field = 'qty_inspected,ng_product'
-    count_lot.connect_select(count_table,condition,field)
-    for counts in count_lot :
-         print(counts)
+    count_results = count_lot.connect_select(count_table, condition, field)
+    for counts in count_results:
+        logger.debug(counts)
     count_result = counts
-    print(count_result[0])
+    logger.debug(count_result[0])
     error_id = lot_no +"_"+ str(count_result[0])
-    print(error_id)
+    logger.debug(error_id)
     #=============================================================
     reject_data = db_connect()
     null = ''
     table = "db_sde.devices_income"
     value = "('"+error_id+"','NG','Failure','"+null+"','"+null+"','"+null+"','"+null+"','"+null+"','"+null+"','"+null+"','"+null+"','"+null+"','"+null+"','"+null+"','"+null+"','"+null+"','"+null+"','"+lot_no+"','"+null+"','"+issue+"','"+null+"','"+null+"','"+dt_string+"')"
-    print(value)
-    reject_data.connect_sql_insert(table,value)
+    logger.debug(value)
+    reject_data.connect_insert(table,value)
     #==============================================================
     value_up = ["qty_inspected","ng_product"]
     for update in range(2) :
@@ -182,7 +214,7 @@ def error_inbetween(ui,issue):
         in_condition = " lot_no = '"+lot_no+"'"
         up_date = count_result[update] + 1
         value_update = " "+value_up[update]+"  = '"+str(up_date)+"'"
-        print(value_update)
+        logger.debug(value_update)
         increasing_ng_data.connect_update(in_table,value_update,in_condition)
         insign_db.incoming_list(ui,0)
     pop_up.alert_helper.show_alert_signal.emit(issue)
